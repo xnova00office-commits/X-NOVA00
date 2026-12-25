@@ -21,7 +21,7 @@
 <style>
 .about-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.about-grid .card{padding:24px}.price-grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:24px}.price-option{border:1px solid var(--border-color);border-radius:10px;padding:20px}.price-option h4{margin-bottom:12px}.price-grid .price-option:first-child{border-color:#dba15f;background:#fff2de}@media(max-width:768px){.about-grid,.price-grid{grid-template-columns:1fr}}
 </style>
-<script src="access-counter.js"></script>
+<script src="access-counter.js?v=20261225b"></script>
 <script>
 window.xnovaCount("home");
 </script>
@@ -43,7 +43,22 @@ document.addEventListener('DOMContentLoaded',()=>{
  const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting)entry.target.classList.add('visible')})},{threshold:.1});document.querySelectorAll('.fade-in').forEach(el=>observer.observe(el));
  const navToggle=document.getElementById('nav-toggle');const navLinks=document.getElementById('nav-links');const setNav=open=>{navLinks.classList.toggle('open',open);navToggle.setAttribute('aria-expanded',String(open));navToggle.textContent=open?'CLOSE':'MENU'};navToggle.addEventListener('click',()=>setNav(!navLinks.classList.contains('open')));navLinks.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>setNav(false)));document.addEventListener('keydown',e=>{if(e.key==='Escape')setNav(false)});
  const contactForm=document.getElementById('contact-form');const submitBtn=document.getElementById('submit-btn');const statusEl=document.getElementById('form-status');const showStatus=(message,isError)=>{statusEl.textContent=message;statusEl.classList.toggle('error',Boolean(isError));statusEl.hidden=false};
- if(contactForm){contactForm.addEventListener('submit',e=>{e.preventDefault();if(submitBtn.disabled)return;if(typeof window.xnovaCount==='function'){try{window.xnovaCount('contact')}catch(error){console.warn('Access counter:',error)}}submitBtn.disabled=true;submitBtn.innerText='送信処理中...';statusEl.hidden=true;const gasUrl='https://script.google.com/macros/s/AKfycbzhbDAyrOxOlFLnAS6FLQ3Be4r2BNxlMfTox5e22VNmD9W5P1iJjuAxfZ1OdZpZho6zFQ/exec';const payload={name:document.getElementById('name').value,email:document.getElementById('email').value,message:document.getElementById('message').value};(async()=>{try{await fetch(gasUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});showStatus('送信処理を行いました。このページでは、届いたかどうかを確認できません。数日たっても返信がない場合は、下記のメールアドレスへ直接ご連絡ください。入力内容はそのまま残しています。',false)}catch(error){showStatus('送信できませんでした。通信状況をご確認のうえ、もう一度お試しいただくか、下記のメールアドレスへ直接ご連絡ください。入力内容はそのまま残しています。',true)}finally{submitBtn.disabled=false;submitBtn.innerText='送信する'}})()})}
+ if(contactForm){contactForm.addEventListener('submit',async e=>{
+  e.preventDefault();if(submitBtn.disabled)return;
+  submitBtn.disabled=true;submitBtn.innerText='送信処理中...';statusEl.hidden=true;
+  const payload={name:document.getElementById('name').value.trim(),email:document.getElementById('email').value.trim(),message:document.getElementById('message').value.trim()};
+  const gasUrl='https://script.google.com/macros/s/AKfycbzhbDAyrOxOlFLnAS6FLQ3Be4r2BNxlMfTox5e22VNmD9W5P1iJjuAxfZ1OdZpZho6zFQ/exec';
+  try{
+   if(typeof window.xnovaCount==='function')window.xnovaCount('contact');
+   const response=await fetch(gasUrl,{method:'POST',mode:'cors',credentials:'omit',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
+   if(!response.ok)throw new Error('HTTP '+response.status);
+   const result=await response.json();
+   if(result.ok===true){contactForm.reset();showStatus('お問い合わせを送信しました。ご返信までにお時間がかかる場合がございます。お問い合わせいただき、ありがとうございます。',false)}
+   else{showStatus(result.error||'送信できませんでした。入力内容をご確認ください。',true)}
+  }catch(error){showStatus('送信結果を確認できませんでした。入力内容は残しています。重複送信を避けるため、再送前に下記のメールアドレスへご確認ください。',true)}
+  finally{submitBtn.disabled=false;submitBtn.innerText='送信する'}
+ })}
+
 });
 </script>
 </body>
